@@ -50,6 +50,16 @@ public class PathServer extends NanoHTTPD {
     }
 
     private static volatile Tag[] TAGS = new Tag[0];
+    private static volatile PathRoute route;
+    public static PathRoute getRoute() { return route; }
+    public static synchronized void clearRoute() {
+        route = null;
+        RAW_POINTS = new double[][]{{0, 0, 0}};
+        TAGS = new Tag[0];
+        ALLIANCE = "unknown";
+        VELOCITY_IN_S = 0;
+        TOLERANCE_IN = 0;
+    }
     private static volatile PathServer instance;
 
     // Starts the embedded HTTP server.
