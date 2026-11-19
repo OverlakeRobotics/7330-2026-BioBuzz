@@ -111,9 +111,9 @@ public class PathServer extends NanoHTTPD {
     }
 
     // Replaces the current route, for example one loaded from an asset file.
-    public static void setRoute(PathRoute route) {
-        applyRoute(route != null ? route : PathRoute.empty());
-    }
+//    public static void setRoute(PathRoute route) {
+//        applyRoute(route != null ? route : PathRoute.empty());
+//    }
 
     // Returns the uploaded path points as Pose2D waypoints, excluding the start pose.
     public static Pose2D[] getPath() {
@@ -194,7 +194,7 @@ public class PathServer extends NanoHTTPD {
             if (Method.POST.equals(method) && "/points".equals(uri)) {
                 JSONObject payload = readJsonBody(session);
                 PathRoute route = PathRoute.fromJson(payload);
-                applyRoute(route);
+                applyRoute(route, payload);
 
                 try { FtcDashboard.getInstance().updateConfig(); } catch (Throwable ignored) {}
 
@@ -270,14 +270,15 @@ public class PathServer extends NanoHTTPD {
     }
 
     // Publishes a parsed route to the static fields read by the accessors above.
-    private static void applyRoute(PathRoute route) {
+    private static void applyRoute(PathRoute route, JSONObject obj) {
         double[][] pts = new double[route.points.length + 1][3];
         pts[0] = route.start.clone();
         for (int i = 0; i < route.points.length; i++) pts[i + 1] = route.points[i].clone();
 
         ROUTE = route;
         RAW_POINTS = pts;
-
+        VELOCITY_IN_S = obj.optDouble("velocity", VELOCITY_IN_S);
+        TOLERANCE_IN = obj.optDouble("tolerance", TOLERANCE_IN);
         ALLIANCE = route.alliance;
     }
 

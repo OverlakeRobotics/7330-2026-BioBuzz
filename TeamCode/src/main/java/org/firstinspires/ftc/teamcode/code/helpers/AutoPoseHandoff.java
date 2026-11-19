@@ -30,15 +30,6 @@ public final class AutoPoseHandoff {
 
 
 
-
-
-
-
-
-
-
-
-
     // ---- PATH ----
     public static Pose2D[] path = new Pose2D[] {
             new Pose2D(DistanceUnit.INCH, -62.50, 39.00, AngleUnit.DEGREES, 90.00),
