@@ -1,15 +1,14 @@
 package org.firstinspires.ftc.teamcode.code.opmodes.teleops;
 
-import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.code.helpers.BaseTeleOp;
 
-@Config
 @TeleOp(name = "Odemetry TeleOp", group = "TeleOp")
-public class OdometryTeleOp extends BasicTeleOp {
+public class OdometryTeleOp extends BaseTeleOp {
     private static final Pose2D START_POSITION = new Pose2D(DistanceUnit.INCH, -63, 63, AngleUnit.DEGREES, 0);
 
     private final Pose2D[] presets = {
@@ -22,12 +21,14 @@ public class OdometryTeleOp extends BasicTeleOp {
     private boolean drivingToPose = false;
 
     @Override
-    protected Pose2D getDefaultStartPosition() {
-        return START_POSITION;
+    public void init() {
+        startPosition = START_POSITION;
+
+        super.init();
     }
 
     @Override
-    protected void updateDrive() {
+    public void loop() {
         driveTrain.updatePosition();
 
         if (!drivingToPose) {
@@ -64,10 +65,12 @@ public class OdometryTeleOp extends BasicTeleOp {
             driveTrain.stop();
             drivingToPose = false;
         }
+        addTelemetry();
+        telemetry.update();
     }
 
     @Override
-    protected void addDriveTelemetry() {
+    protected void addTelemetry() {
         Pose2D currentPos = driveTrain.getPosition();
         Pose2D selectedPose = presets[poseIndex];
 

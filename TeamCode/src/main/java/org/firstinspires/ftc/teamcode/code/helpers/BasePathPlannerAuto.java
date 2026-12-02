@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.code.parts.Intake;
+import org.firstinspires.ftc.teamcode.code.parts.Motor;
 import org.firstinspires.ftc.teamcode.code.parts.Pusher;
 import org.firstinspires.ftc.teamcode.code.parts.Shooter;
 import org.firstinspires.ftc.teamcode.system.PathPlanAuto;
@@ -13,11 +13,11 @@ public abstract class BasePathPlannerAuto extends PathPlanAuto {
     private static final double SHOOTER_RPM = 3000.0;
     private static final double INTAKE_POWER = 0.5;
     private static final double PUSH_DELAY_SECONDS = 1.0;
-    private static final int DEFAULT_SHOT_COUNT = 4;
+    private static final int DEFAULT_SHOT_COUNT = 5;
 
-    private Intake intake;
-    private Shooter shooter;
-    private Pusher pusher;
+    private Motor intake;
+    private Shooter pollenShooter;
+    private Pusher pollenPusher;
 
     private final ElapsedTime pushTimer = new ElapsedTime();
     private int shotsPushed;
@@ -25,9 +25,9 @@ public abstract class BasePathPlannerAuto extends PathPlanAuto {
 
     @Override
     protected final void setup() {
-        intake = new Intake(hardwareMap.get(DcMotorEx.class, "intake"));
-        shooter = new Shooter(hardwareMap.get(DcMotorEx.class, "pollenShooter"), DcMotorEx.Direction.REVERSE);
-        pusher = new Pusher(hardwareMap.get(Servo.class, "pusher"));
+        intake = new Motor(hardwareMap.get(DcMotorEx.class, "intake"));
+        pollenShooter = new Shooter(hardwareMap.get(DcMotorEx.class, "pollenShooter"), DcMotorEx.Direction.REVERSE);
+        pollenPusher = new Pusher(hardwareMap.get(Servo.class, "pollenPusher"));
     }
 
     @Override
@@ -36,37 +36,37 @@ public abstract class BasePathPlannerAuto extends PathPlanAuto {
                 .start(value -> {
                     shotsPushed = 0;
                     shotsToPush = Math.max(1, (int) Math.round(value));
-                    intake.setIntakePower(INTAKE_POWER);
-                    shooter.setShooterVelocity(SHOOTER_RPM * 28.0 / 60.0);
+                    intake.setMotorPower(INTAKE_POWER);
+                    pollenShooter.setShooterVelocity(SHOOTER_RPM * 28.0 / 60.0);
                     pushTimer.reset();
                 })
                 .loop(() -> {
-                    boolean pusherWasBusy = pusher.getState() != 0;
-                    pusher.update(false);
+                    boolean pollenPusherWasBusy = pollenPusher.getState() != 0;
+                    pollenPusher.update(false);
 
-                    if (pusherWasBusy && pusher.getState() == 0) {
+                    if (pollenPusherWasBusy && pollenPusher.getState() == 0) {
                         pushTimer.reset();
                     }
 
-                    if (shotsPushed < shotsToPush && pusher.getState() == 0 && pushTimer.seconds() >= PUSH_DELAY_SECONDS) {
-                        pusher.update(true);
+                    if (shotsPushed < shotsToPush && pollenPusher.getState() == 0 && pushTimer.seconds() >= PUSH_DELAY_SECONDS) {
+                        pollenPusher.update(true);
                         shotsPushed++;
                     }
                 })
-                .until(() -> shotsPushed >= shotsToPush && pusher.getState() == 0)
+                .until(() -> shotsPushed >= shotsToPush && pollenPusher.getState() == 0)
                 .end(() -> {
-                    intake.setIntakePower(0);
-                    shooter.setShooterVelocity(0);
-                    pusher.home();
+                    intake.setMotorPower(0);
+                    pollenShooter.setShooterVelocity(0);
+                    pollenPusher.home();
                 });
 
-        tag("reset", pusher::home);
+        tag("reset", pollenPusher::home);
     }
 
     @Override
     protected final void finish() {
-        intake.setIntakePower(0);
-        shooter.setShooterVelocity(0);
-        pusher.home();
+        intake.setMotorPower(0);
+        pollenShooter.setShooterVelocity(0);
+        pollenPusher.home();
     }
 }

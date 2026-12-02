@@ -4,7 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import org.firstinspires.ftc.teamcode.code.parts.Intake;
+import org.firstinspires.ftc.teamcode.code.parts.Motor;
 import org.firstinspires.ftc.teamcode.system.BasicHolonomicDrivetrain;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -16,7 +16,7 @@ public class IntakeTest extends OpMode {
     private BasicHolonomicDrivetrain driveTrain;
     public static double driveVelocity = 2800;
 
-    private Intake intake;
+    private Motor intake;
     public static double intakePower = 0;
 
 
@@ -31,7 +31,7 @@ public class IntakeTest extends OpMode {
                 hardwareMap.get(DcMotorEx.class, "frontRight")
         );
 
-        intake = new Intake(hardwareMap.get(DcMotorEx.class, "intake"));
+        intake = new Motor(hardwareMap.get(DcMotorEx.class, "intake"));
     }
 
     @Override
@@ -54,7 +54,7 @@ public class IntakeTest extends OpMode {
             intakePower += 0.05;
         }
 
-        intake.setIntakePower(intakePower);
+        intake.setMotorPower(intakePower);
 
         telemetry.addData("Intake power", intakePower);
         telemetry.update();
@@ -67,7 +67,7 @@ public class IntakeTest extends OpMode {
 
     @Override
     public void stop() {
-        intake.setIntakePower(0);
+        intake.setMotorPower(0);
     }
 
 }

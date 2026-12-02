@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.code.helpers.AutoPoseHandoff;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -149,7 +150,10 @@ public abstract class PathPlanAuto extends OpMode {
 
     @Override
     public final void stop() {
-        if (routeCommand != null) lastPose = getPose();
+        if (routeCommand != null) {
+            lastPose = getPose();
+            AutoPoseHandoff.save(lastPose);
+        }
         Scheduler.reset();
         follower.stop();
         finish();
@@ -157,7 +161,9 @@ public abstract class PathPlanAuto extends OpMode {
     }
 
     private PathRoute currentRoute() {
-        return routeFile() != null ? route : PathServer.getRoute();
+        if (routeFile() != null) return route != null ? route : PathRoute.empty();
+        PathRoute uploaded = PathServer.getRoute();
+        return uploaded != null ? uploaded : PathRoute.empty();
     }
 
     private void addIgnoredTags(PathRoute shown) {

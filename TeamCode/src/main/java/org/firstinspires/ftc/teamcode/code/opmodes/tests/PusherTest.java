@@ -9,37 +9,51 @@ import org.firstinspires.ftc.teamcode.code.parts.Pusher;
 
 @TeleOp(name = "Pusher Test", group = "Test")
 public class PusherTest extends OpMode {
-    private Pusher pusher;
-    public static double HOME_DEGREES = -100.0;
-    public static double PUSH_DEGREES = -5.0;
-    public static double TRAVEL_MS = 500.0;
-    public static double servoPosition = -100.0;
+    private Pusher pollenPusher;
+    public static double POLLEN_HOME_DEGREES = -100.0;
+    public static double POLLEN_PUSH_DEGREES = -5.0;
+    public static double NECTAR_HOME_DEGREES = 0.0;
+    public static double NECTAR_PUSH_DEGREES = -40.0;
+    private Pusher nectarPusher;
+    public static double POLLEN_TRAVEL_MS = 500.0;
+    public static double NECTAR_TRAVEL_MS = 200.0;
+    public static double pollenServoPosition = POLLEN_HOME_DEGREES;
+    public static double nectarServoPosition = NECTAR_HOME_DEGREES;
 
     @Override
     public void init() {
-        Servo servo = hardwareMap.get(Servo.class, "pusher");
-        pusher = new Pusher(servo, HOME_DEGREES, PUSH_DEGREES, TRAVEL_MS);
+        pollenPusher = new Pusher(hardwareMap.get(Servo.class, "pollenPusher"), POLLEN_HOME_DEGREES, POLLEN_PUSH_DEGREES, POLLEN_TRAVEL_MS);
+        nectarPusher = new Pusher(hardwareMap.get(Servo.class, "nectarPusher"), NECTAR_HOME_DEGREES, NECTAR_PUSH_DEGREES, NECTAR_TRAVEL_MS);
     }
 
     @Override
     public void loop() {
-        pusher.update(gamepad1.rightTriggerWasPressed());
+        pollenPusher.update(gamepad1.rightTriggerWasPressed());
+        nectarPusher.update(gamepad1.leftTriggerWasPressed());
 
         if (gamepad1.yWasPressed()) {
-            servoPosition += 5.0;
-            pusher.setPosition(servoPosition);
+            pollenServoPosition += 10.0;
+            pollenPusher.setPosition(pollenServoPosition);
         } else if (gamepad1.aWasPressed()) {
-            servoPosition -= 5.0;
-            pusher.setPosition(servoPosition);
+            pollenServoPosition -= 10.0;
+            pollenPusher.setPosition(pollenServoPosition);
+        } else if (gamepad1.xWasPressed()) {
+            nectarServoPosition -= 10.0;
+            nectarPusher.setPosition(nectarServoPosition);
+        } else if (gamepad1.bWasPressed()) {
+            nectarServoPosition += 10.0;
+            nectarPusher.setPosition(nectarServoPosition);
         }
-        telemetry.addData("Servo Position", servoPosition);
-        telemetry.addData("Pusher State", pusher.getState());
 
+        telemetry.addData("Pollen Position", pollenServoPosition);
+        telemetry.addData("Pollen Pusher State", pollenPusher.getState());
+        telemetry.addData("Nectar Position", nectarServoPosition);
+        telemetry.addData("Nectar Pusher State", nectarPusher.getState());
         telemetry.update();
     }
 
     @Override
     public void stop() {
-        pusher.home();
+        pollenPusher.home();
     }
 }

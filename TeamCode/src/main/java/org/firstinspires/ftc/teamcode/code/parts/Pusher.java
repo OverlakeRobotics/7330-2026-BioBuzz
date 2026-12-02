@@ -9,36 +9,44 @@ public class Pusher {
     public static double HOME_DEGREES = -100.0; //-65
     public static double PUSH_DEGREES = -5.0; //5
     public static double TRAVEL_MS = 500.0;
+    public static double SHOT_COOLDOWN_MS = 150.0;
 
     private final Servo servo;
+    private final double homeDegrees;
+    private final double pushDegrees;
+    private final double travelMs;
     private final ElapsedTime timer = new ElapsedTime();
+    private final ElapsedTime shotCooldownTimer = new ElapsedTime();
 
     private int state = 0;
     private boolean previousPressed = false;
+    private boolean hasShot = false;
 
     public Pusher(Servo servo) {
-        this.servo = servo;
-        servo.setPosition((HOME_DEGREES + 150.0) / 300.0);
+        this(servo, HOME_DEGREES, PUSH_DEGREES, TRAVEL_MS);
     }
 
     public Pusher(Servo servo, double homeDegrees, double pushDegrees, double travelMs) {
         this.servo = servo;
-        this.HOME_DEGREES = homeDegrees;
-        this.PUSH_DEGREES = pushDegrees;
-        this.TRAVEL_MS = travelMs;
-        servo.setPosition((HOME_DEGREES + 150.0) / 300.0);
+        this.homeDegrees = homeDegrees;
+        this.pushDegrees = pushDegrees;
+        this.travelMs = travelMs;
+        servo.setPosition(toServoPosition(homeDegrees));
     }
 
     public void update(boolean pressed) {
-        if (state == 0 && pressed && !previousPressed) {
-            servo.setPosition((PUSH_DEGREES + 150.0) / 300.0);
+        if (state == 0 && pressed && !previousPressed
+                && (!hasShot || shotCooldownTimer.milliseconds() >= SHOT_COOLDOWN_MS)) {
+            servo.setPosition(toServoPosition(pushDegrees));
             timer.reset();
+            shotCooldownTimer.reset();
+            hasShot = true;
             state = 1;
-        } else if (state == 1 && timer.milliseconds() >= TRAVEL_MS) {
-            servo.setPosition((HOME_DEGREES + 150.0) / 300.0);
+        } else if (state == 1 && timer.milliseconds() >= travelMs) {
+            servo.setPosition(toServoPosition(homeDegrees));
             timer.reset();
             state = 2;
-        } else if (state == 2 && timer.milliseconds() >= TRAVEL_MS) {
+        } else if (state == 2 && timer.milliseconds() >= travelMs) {
             state = 0;
         }
 
@@ -50,11 +58,15 @@ public class Pusher {
     }
 
     public void setPosition(double degrees) {
-        servo.setPosition((degrees + 150.0) / 300.0);
+        servo.setPosition(toServoPosition(degrees));
     }
 
     public void home() {
-        servo.setPosition((HOME_DEGREES + 150.0) / 300.0);
+        servo.setPosition(toServoPosition(homeDegrees));
         state = 0;
+    }
+
+    private static double toServoPosition(double degrees) {
+        return (degrees + 150.0) / 300.0;
     }
 }

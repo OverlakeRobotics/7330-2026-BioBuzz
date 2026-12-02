@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 public class MotorMapping extends OpMode {
     private static final double TEST_POWER = 0.2;
 
-    private DcMotorEx shooter;
+    private DcMotorEx pollenShooter;
 
     private DcMotorEx frontRight;
     private DcMotorEx backLeft;
@@ -21,9 +21,9 @@ public class MotorMapping extends OpMode {
         backLeft = hardwareMap.get(DcMotorEx.class, "backLeft");
         backRight = hardwareMap.get(DcMotorEx.class, "backRight");
         frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
-        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        pollenShooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
 
-        for (DcMotorEx motor : new DcMotorEx[]{frontRight, backLeft, backRight, frontLeft, shooter}) {
+        for (DcMotorEx motor : new DcMotorEx[]{frontRight, backLeft, backRight, frontLeft, pollenShooter}) {
             motor.setPower(0);
             motor.setDirection(DcMotorEx.Direction.FORWARD);
             motor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
@@ -39,19 +39,19 @@ public class MotorMapping extends OpMode {
         backLeft.setPower(gamepad1.b ? TEST_POWER : 0);
         backRight.setPower(gamepad1.a ? TEST_POWER : 0);
         frontLeft.setPower(gamepad1.x ? TEST_POWER : 0);
-        shooter.setPower(gamepad1.right_bumper ? TEST_POWER : 0);
+        pollenShooter.setPower(gamepad1.right_bumper ? TEST_POWER : 0);
 
         telemetry.addData("Y - frontRight", frontRight.getPower());
         telemetry.addData("B - backLeft", backLeft.getPower());
         telemetry.addData("A - backRight", backRight.getPower());
         telemetry.addData("X - frontLeft", frontLeft.getPower());
-        telemetry.addData("RB - shooter", shooter.getPower());
+        telemetry.addData("RB - pollen shooter", pollenShooter.getPower());
         telemetry.update();
     }
 
     @Override
     public void stop() {
-        for (DcMotorEx motor : new DcMotorEx[]{frontRight, backLeft, backRight, frontLeft, shooter}) {
+        for (DcMotorEx motor : new DcMotorEx[]{frontRight, backLeft, backRight, frontLeft, pollenShooter}) {
             motor.setPower(0);
         }
     }

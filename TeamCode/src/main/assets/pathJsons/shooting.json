@@ -1,51 +1,95 @@
 {
-  "version": 1,
-  "createdAt": "2026-11-01T22:06:55.045Z",
+  "version": 2,
+  "createdAt": "2026-11-15T20:34:11.971Z",
   "alliance": "red",
   "start": {
     "x": -63,
-    "y": 15,
+    "y": 9,
     "h": 0
   },
   "points": [
     {
-      "x": 0,
-      "y": 54,
+      "x": -63,
+      "y": 9,
+      "h": 45
+    },
+    {
+      "x": -15,
+      "y": 57,
+      "h": 45
+    },
+    {
+      "x": -12,
+      "y": 57,
       "h": 0
     },
     {
-      "x": 39,
-      "y": 54,
+      "x": 24,
+      "y": 57,
       "h": 0
     }
   ],
   "segments": [
     {
       "type": "line",
+      "headingMode": "straight",
       "end": {
-        "x": 0,
-        "y": 54,
+        "x": -63,
+        "y": 9,
+        "h": 45
+      },
+      "samples": [
+        {
+          "x": -63,
+          "y": 9,
+          "h": 45
+        }
+      ]
+    },
+    {
+      "type": "line",
+      "headingMode": "straight",
+      "end": {
+        "x": -15,
+        "y": 57,
+        "h": 45
+      },
+      "samples": [
+        {
+          "x": -15,
+          "y": 57,
+          "h": 45
+        }
+      ]
+    },
+    {
+      "type": "line",
+      "headingMode": "straight",
+      "end": {
+        "x": -12,
+        "y": 57,
         "h": 0
       },
       "samples": [
         {
-          "x": 0,
-          "y": 54,
+          "x": -12,
+          "y": 57,
           "h": 0
         }
       ]
     },
     {
       "type": "line",
+      "headingMode": "straight",
       "end": {
-        "x": 39,
-        "y": 54,
+        "x": 24,
+        "y": 57,
         "h": 0
       },
       "samples": [
         {
-          "x": 39,
-          "y": 54,
+          "x": 24,
+          "y": 57,
           "h": 0
         }
       ]
@@ -53,9 +97,6 @@
   ],
   "headingMode": "straight",
   "endHeading": 0,
-  "velocity": 50,
-  "maxAccel": 40,
-  "tolerance": 5,
   "snapInches": 3,
   "robot": {
     "length": 18,
@@ -64,18 +105,21 @@
   "tags": [
     {
       "index": 1,
+      "segment": 0,
       "name": "reset",
       "value": 0
     },
     {
       "index": 2,
+      "segment": 1,
       "name": "reset",
       "value": 0
     },
     {
       "index": 0,
+      "segment": -1,
       "name": "shoot",
-      "value": 5
+      "value": 4
     }
   ],
   "globals": [],

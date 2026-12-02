@@ -39,6 +39,12 @@ public class PathServer extends NanoHTTPD {
     private static final String JSON = "application/json";
 
     public static volatile double[][] RAW_POINTS = {{0, 0, 0}};
+    // Legacy follower defaults. Version-2 routes omit these global values, but
+    // BasicPathPlannerAuto can still use them as its base speed and tolerance.
+    private static final double DEFAULT_VELOCITY_IN_S = 30.0;
+    private static final double DEFAULT_TOLERANCE_IN = 5.0;
+    private static volatile double VELOCITY_IN_S = DEFAULT_VELOCITY_IN_S;
+    private static volatile double TOLERANCE_IN = DEFAULT_TOLERANCE_IN;
     public static volatile String ALLIANCE = "unknown";
 
     private static volatile double ROBOT_X_IN = 0.0;
@@ -75,18 +81,19 @@ public class PathServer extends NanoHTTPD {
         }
     }
 
-    private static volatile Tag[] TAGS = new Tag[0];
-    private static volatile PathRoute route;
-    public static PathRoute getRoute() { return route; }
-    public static synchronized void clearRoute() {
-        route = null;
-        RAW_POINTS = new double[][]{{0, 0, 0}};
-        TAGS = new Tag[0];
-        ALLIANCE = "unknown";
-        VELOCITY_IN_S = 0;
-        TOLERANCE_IN = 0;
-    }
+    private static volatile Double ROBOT_MAX_SPEED = null;
+    private static volatile Double ROBOT_MAX_STRAFE_SPEED = null;
+    private static volatile Double ROBOT_MAX_DECEL = null;
+    private static volatile Double ROBOT_MAX_ACCEL = null;
+
+    private static volatile PathRoute ROUTE = PathRoute.empty();
     private static volatile PathServer instance;
+
+    public static synchronized void clearRoute() {
+        applyRoute(PathRoute.empty());
+        VELOCITY_IN_S = DEFAULT_VELOCITY_IN_S;
+        TOLERANCE_IN = DEFAULT_TOLERANCE_IN;
+    }
 
     // Starts the embedded HTTP server.
     public static void startServer() {
@@ -149,6 +156,10 @@ public class PathServer extends NanoHTTPD {
         return src.toArray(new Tag[0]);
     }
 
+    // Legacy follower settings used by BasicPathPlannerAuto.
+    public static double getVelocity() { return VELOCITY_IN_S; }
+    public static double getTolerance() { return TOLERANCE_IN; }
+
     // Returns the currently selected alliance string.
     public static String getAlliance() {
         return ALLIANCE;
@@ -188,6 +199,12 @@ public class PathServer extends NanoHTTPD {
                 JSONObject payload = readJsonBody(session);
                 PathRoute route = PathRoute.fromJson(payload);
                 applyRoute(route);
+                // Current planner uploads omit global velocity/tolerance. Reset to
+                // safe defaults instead of carrying over values from an older upload.
+                VELOCITY_IN_S = finiteOrDefault(
+                        payload.optDouble("velocity", DEFAULT_VELOCITY_IN_S), DEFAULT_VELOCITY_IN_S);
+                TOLERANCE_IN = finiteOrDefault(
+                        payload.optDouble("tolerance", DEFAULT_TOLERANCE_IN), DEFAULT_TOLERANCE_IN);
 
                 try { FtcDashboard.getInstance().updateConfig(); } catch (Throwable ignored) {}
 
@@ -197,6 +214,8 @@ public class PathServer extends NanoHTTPD {
                         .put("points", RAW_POINTS.length)
                         .put("segments", route.segments.size())
                         .put("tags", route.tags.size())
+                        .put("velocity", VELOCITY_IN_S)
+                        .put("tolerance", TOLERANCE_IN)
                         .put("robot", robotToJson());
                 return withCors(newFixedLengthResponse(Response.Status.OK, JSON, ok.toString()));
             }
@@ -227,6 +246,8 @@ public class PathServer extends NanoHTTPD {
                         .put("ok", true)
                         .put("version", route.version)
                         .put("alliance", ALLIANCE)
+                        .put("velocity", VELOCITY_IN_S)
+                        .put("tolerance", TOLERANCE_IN)
                         .put("tags", tagsToJson(route.tags))
                         .put("robot", robotToJson());
                 return withCors(newFixedLengthResponse(Response.Status.OK, JSON, out.toString()));
@@ -262,26 +283,29 @@ public class PathServer extends NanoHTTPD {
         return new JSONObject(body);
     }
 
-    // Applies the uploaded JSON payload to RAW_POINTS/config fields.
-    private static synchronized void applyPayload(JSONObject obj) throws JSONException {
-        PathRoute parsed = PathRoute.fromJson(obj);
-        double[][] points = new double[parsed.points.size() + 1][3];
-        for (int i = 0; i < points.length; i++) {
-            Pose2D pose = i == 0 ? parsed.start : parsed.points.get(i - 1);
-            points[i] = new double[]{pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH),
-                    pose.getHeading(AngleUnit.DEGREES)};
-        }
-        Tag[] tags = new Tag[parsed.markers.size()];
-        for (int i = 0; i < tags.length; i++) {
-            PathRoute.Marker m = parsed.markers.get(i);
-            tags[i] = new Tag(m.name, m.value, m.index);
-        }
-        RAW_POINTS = points;
-        TAGS = tags;
-        ALLIANCE = parsed.alliance;
-        VELOCITY_IN_S = parsed.velocity;
-        TOLERANCE_IN = parsed.tolerance;
-        route = parsed;
+    // Publishes a parsed route to the static fields read by the accessors above.
+    private static void applyRoute(PathRoute route) {
+        double[][] pts = new double[route.points.length + 1][3];
+        pts[0] = route.start.clone();
+        for (int i = 0; i < route.points.length; i++) pts[i + 1] = route.points[i].clone();
+
+        ROUTE = route;
+        RAW_POINTS = pts;
+        ALLIANCE = route.alliance;
+    }
+
+    private static double finiteOrDefault(double value, double fallback) {
+        return Double.isFinite(value) ? value : fallback;
+    }
+
+    // Robot limits for the /config endpoint; null entries become JSON null.
+    private static JSONObject robotToJson() throws JSONException {
+        JSONObject r = new JSONObject();
+        r.put("maxSpeedInS", ROBOT_MAX_SPEED != null ? ROBOT_MAX_SPEED : JSONObject.NULL);
+        r.put("maxStrafeSpeedInS", ROBOT_MAX_STRAFE_SPEED != null ? ROBOT_MAX_STRAFE_SPEED : JSONObject.NULL);
+        r.put("maxDecelInS2", ROBOT_MAX_DECEL != null ? ROBOT_MAX_DECEL : JSONObject.NULL);
+        r.put("maxAccelInS2", ROBOT_MAX_ACCEL != null ? ROBOT_MAX_ACCEL : JSONObject.NULL);
+        return r;
     }
 
     // Converts the tag list into a JSON array for the /config endpoint.
