@@ -1,11 +1,15 @@
 package org.firstinspires.ftc.teamcode.code.parts;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 public class Shooter {
     public final double MAX_VELOCITY = 2800;
     private final DcMotorEx shooterMotor;
+    private final ElapsedTime reverseKickTimer = new ElapsedTime();
+    private double lastRequestedVelocity = 0;
+    private boolean reverseKickActive = false;
 
     public Shooter(DcMotorEx shooterMotor, DcMotorEx.Direction direction) {
         this.shooterMotor = shooterMotor;
@@ -16,8 +20,36 @@ public class Shooter {
     }
 
     public void setShooterVelocity(double velocity) {
-        double clamped = Range.clip(velocity, 0, MAX_VELOCITY);
+        reverseKickActive = false;
+        lastRequestedVelocity = velocity;
+        applyShooterVelocity(velocity);
+    }
+
+    private void applyShooterVelocity(double velocity) {
+        double clamped = Range.clip(velocity, -MAX_VELOCITY, MAX_VELOCITY);
         this.shooterMotor.setVelocity(clamped);
+    }
+
+    public void setShooterVelocityWithReverseKick(double targetVelocity, double reverseKickVelocity, double kickDurationMs) {
+        if (targetVelocity <= 0) {
+            reverseKickActive = false;
+            lastRequestedVelocity = targetVelocity;
+            applyShooterVelocity(targetVelocity);
+            return;
+        }
+
+        if (lastRequestedVelocity <= 0) {
+            reverseKickTimer.reset();
+            reverseKickActive = true;
+        }
+        lastRequestedVelocity = targetVelocity;
+
+        if (reverseKickActive && reverseKickTimer.milliseconds() < kickDurationMs) {
+            applyShooterVelocity(reverseKickVelocity);
+        } else {
+            reverseKickActive = false;
+            applyShooterVelocity(targetVelocity);
+        }
     }
 
     public void setShooterPIDFCoefficients(double p, double i, double d, double f) {
